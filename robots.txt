@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://youthopp.yifoss.org/sitemap.xml
