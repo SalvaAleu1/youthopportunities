@@ -4,6 +4,7 @@
   "type": "module",
   "dependencies": {
     "@netlify/blobs": "latest",
-    "sharp": "^0.34.4"
+    "sharp": "^0.34.4",
+    "@fontsource/inter": "^5.2.8"
   }
 }
