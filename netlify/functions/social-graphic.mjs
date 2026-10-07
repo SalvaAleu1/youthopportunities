@@ -86,83 +86,110 @@ export default async (req) => {
     const deadline=prettyDate(body.deadline);
     if (!/^\d+$/.test(id) || !title) return Response.json({ok:false,error:"id and title are required"},{status:400});
 
-    // Fetch and embed the font before rendering. If this fails, return an error instead of publishing a broken graphic.\n    const fontBase64 = await getEmbeddedFont();\n\n    const p=chooseTheme(category,title);
-    const titleLines=words(title,28,4);
-    const orgLines=words(organization,42,2);
-    const benefitLines=words(funding,38,2);
-    const titleSize=titleLines.length>=4?61:titleLines.length===3?68:74;
-    const benefitBlock=benefitLines.length ? `
-      <rect x="76" y="770" width="928" height="176" rx="30" fill="${p.panel}"/>
-      <text x="112" y="820" font-family="YOInter" font-size="25" font-weight="700" fill="${p.accent}" letter-spacing="2">SUPPORT</text>
-      ${textLines(benefitLines,112,868,35,700,"#FFFFFF",1.2)}
-    ` : "";
-
-    // Render text with Sharp/libvips directly. This avoids SVG font substitution and tofu glyphs.
-    const W=1080, H=1350;
-    const safeText=(v="")=>String(v).replace(/[<>]/g,"");
+    const p=chooseTheme(category,title);
+    const safeText=(v="")=>String(v).replace(/[<>]/g,"").trim();
+    const hash=[...id+"|"+title+"|"+category].reduce((a,ch)=>((a*31+ch.charCodeAt(0))>>>0),2166136261);
+    const layout=hash%16;
+    const titleLines=words(title, layout%4===3?22:30, layout%5===0?5:4);
+    const orgLines=words(organization,40,2);
+    const benefitLines=words(funding,36,2);
     const titleText=titleLines.map(safeText).join("\n");
     const orgText=orgLines.map(safeText).join("\n");
     const benefitText=benefitLines.map(safeText).join("\n");
-    const layout=Number(id)%4;
+    const titleSize=titleLines.length>=5?48:titleLines.length===4?55:titleLines.length===3?63:70;
+    const W=1080,H=1350;
 
-    let image=await sharp({
-      create:{width:W,height:H,channels:4,background:p.bg}
-    }).png().toBuffer();
-
+    let image=await sharp({create:{width:W,height:H,channels:4,background:p.bg}}).png().toBuffer();
     const overlays=[];
-    const addBox=(left,top,width,height,background)=>overlays.push({input:{create:{width,height,channels:4,background}},left,top});
-    const addText=(text,left,top,width,height,font,background,align="left")=>{
+    const box=(l,t,w,h,b)=>overlays.push({input:{create:{width:w,height:h,channels:4,background:b}},left:l,top:t});
+    const txt=(text,l,t,w,h,font,bg,align="left")=>{
       if(!text) return;
-      overlays.push({input:{text:{text,font,width,height,align,rgba:true}},left,top});
+      overlays.push({input:{text:{text,font,width:w,height:h,align,rgba:true}},left:l,top:t});
+    };
+    const circle=async(l,t,size,bg)=>{
+      const svg=Buffer.from(`<svg width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg"><circle cx="${size/2}" cy="${size/2}" r="${size/2}" fill="${bg}"/></svg>`);
+      overlays.push({input:svg,left:l,top:t});
     };
 
-    // Four real layout families selected deterministically per opportunity.
-    if(layout===0){
-      addBox(0,0,18,H,p.accent);
-      addBox(70,142,300,58,p.accent);
-      addBox(70,775,940,175,p.panel);
-      addBox(70,1005,940,180,"#FFFFFF");
-      addText("YOUTH OPPORTUNITIES",70,62,720,52,"800 32px sans","#FFFFFF");
-      addText(p.label,95,155,250,38,"800 25px sans",p.bg,"center");
-      addText(titleText,70,280,910,355,`800 ${titleSize}px sans`,"#FFFFFF");
-      addText(orgText,72,650,870,92,"500 30px sans",p.soft);
-      if(benefitText){addText("SUPPORT",105,802,250,36,"800 24px sans",p.accent);addText(benefitText,105,846,820,90,"700 34px sans","#FFFFFF");}
-    }else if(layout===1){
-      addBox(0,0,W,315,p.panel);
-      addBox(68,350,260,58,p.accent);
-      addBox(68,800,944,150,p.panel);
-      addBox(68,1005,944,180,"#FFFFFF");
-      addText("YOUTH OPPORTUNITIES",68,72,700,52,"800 32px sans","#FFFFFF");
-      addText(p.label,88,362,220,38,"800 25px sans",p.bg,"center");
-      addText(titleText,68,450,920,330,`800 ${titleSize}px sans`,"#FFFFFF");
-      addText(orgText,72,725,880,75,"500 29px sans",p.soft);
-      if(benefitText)addText(benefitText,105,830,820,95,"700 34px sans","#FFFFFF");
-    }else if(layout===2){
-      addBox(55,55,970,1180,p.panel);
-      addBox(90,150,300,58,p.accent);
-      addBox(90,810,900,145,p.bg);
-      addBox(90,1000,900,180,"#FFFFFF");
-      addText("YOUTH OPPORTUNITIES",90,82,720,50,"800 31px sans","#FFFFFF");
-      addText(p.label,115,163,250,38,"800 25px sans",p.bg,"center");
-      addText(titleText,90,300,880,370,`800 ${titleSize}px sans`,"#FFFFFF","center");
-      addText(orgText,120,690,820,90,"500 29px sans",p.soft,"center");
-      if(benefitText)addText(benefitText,125,838,810,90,"700 33px sans","#FFFFFF","center");
-    }else{
-      addBox(0,0,350,H,p.panel);
-      addBox(405,120,270,58,p.accent);
-      addBox(405,780,605,170,p.panel);
-      addBox(405,1005,605,180,"#FFFFFF");
-      addText("YOUTH\nOPPORTUNITIES",62,90,250,115,"800 34px sans","#FFFFFF","center");
-      addText(p.label,425,133,230,38,"800 24px sans",p.bg,"center");
-      addText(titleText,405,250,605,390,`800 ${Math.max(55,titleSize-7)}px sans`,"#FFFFFF");
-      addText(orgText,405,660,600,90,"500 28px sans",p.soft);
-      if(benefitText)addText(benefitText,435,820,545,95,"700 31px sans","#FFFFFF");
+    // Dynamic system: 16 base compositions + deterministic component variation.
+    // Palette comes from opportunity category; composition comes from opportunity identity.
+    const family=layout%8;
+    const mirror=((hash>>>4)&1)===1;
+    const compact=title.length>78;
+    const margin=mirror?92:68;
+    const titleW=compact?850:900;
+
+    // Decorative components vary independently of the base composition.
+    if((hash>>>6)%3===0){ box(0,0,18,H,p.accent); box(18,0,8,H,p.panel); }
+    if((hash>>>8)%3===1){ box(0,0,W,22,p.accent); }
+    if((hash>>>10)%2===0) await circle(820,80,230,p.panel);
+    if((hash>>>11)%3===0) await circle(-120,1090,360,p.accent);
+
+    if(family===0){
+      box(58,55,964,1240,p.panel); box(88,155,270,58,p.accent); box(88,995,904,190,"#FFFFFF");
+      txt("YOUTH OPPORTUNITIES",88,82,690,48,"800 31px sans","#FFFFFF");
+      txt(p.label,108,168,230,36,"800 24px sans",p.bg,"center");
+      txt(titleText,88,290,870,370,`800 ${titleSize}px sans`,"#FFFFFF");
+      txt(orgText,90,680,840,88,"500 29px sans",p.soft);
+      if(benefitText){box(88,795,904,145,p.bg);txt(benefitText,120,825,820,92,"700 32px sans","#FFFFFF");}
+    } else if(family===1){
+      box(0,0,365,H,p.panel); box(415,118,275,58,p.accent); box(415,790,595,165,p.panel); box(415,1000,595,185,"#FFFFFF");
+      txt("YOUTH\nOPPORTUNITIES",58,90,255,120,"800 34px sans","#FFFFFF","center");
+      txt(p.label,435,131,235,36,"800 24px sans",p.bg,"center");
+      txt(titleText,415,250,595,395,`800 ${Math.max(48,titleSize-7)}px sans`,"#FFFFFF");
+      txt(orgText,415,665,590,90,"500 27px sans",p.soft);
+      if(benefitText)txt(benefitText,445,825,535,95,"700 30px sans","#FFFFFF");
+    } else if(family===2){
+      box(0,0,W,330,p.panel); box(68,370,270,58,p.accent); box(68,810,944,145,p.panel); box(68,1000,944,185,"#FFFFFF");
+      txt("YOUTH OPPORTUNITIES",68,72,720,48,"800 32px sans","#FFFFFF");
+      txt(p.label,88,383,230,36,"800 24px sans",p.bg,"center");
+      txt(titleText,68,475,920,310,`800 ${titleSize}px sans`,"#FFFFFF");
+      txt(orgText,70,735,875,75,"500 28px sans",p.soft);
+      if(benefitText)txt(benefitText,105,838,820,90,"700 32px sans","#FFFFFF");
+    } else if(family===3){
+      box(55,55,970,1190,p.panel); box(115,150,850,4,p.accent); box(390,185,300,58,p.accent); box(115,980,850,205,"#FFFFFF");
+      txt("YOUTH OPPORTUNITIES",190,82,700,48,"800 30px sans","#FFFFFF","center");
+      txt(p.label,415,198,250,36,"800 24px sans",p.bg,"center");
+      txt(titleText,115,320,850,360,`800 ${titleSize}px sans`,"#FFFFFF","center");
+      txt(orgText,145,700,790,90,"500 29px sans",p.soft,"center");
+      if(benefitText)txt(benefitText,145,825,790,100,"700 31px sans","#FFFFFF","center");
+    } else if(family===4){
+      box(0,0,W,210,p.accent); box(55,255,970,700,p.panel); box(55,1000,970,185,"#FFFFFF");
+      txt("YOUTH OPPORTUNITIES",60,70,620,48,"800 31px sans",p.bg);
+      txt(p.label,730,70,285,42,"800 24px sans",p.bg,"right");
+      txt(titleText,95,325,890,365,`800 ${titleSize}px sans`,"#FFFFFF");
+      txt(orgText,98,710,840,80,"500 29px sans",p.soft);
+      if(benefitText){box(95,815,850,100,p.bg);txt(benefitText,120,835,800,70,"700 29px sans","#FFFFFF");}
+    } else if(family===5){
+      box(65,65,950,150,p.panel); box(65,255,950,690,"#FFFFFF"); box(65,1000,950,185,p.panel);
+      txt("YOUTH OPPORTUNITIES",100,105,610,46,"800 31px sans","#FFFFFF");
+      txt(p.label,730,105,245,40,"800 23px sans",p.accent,"right");
+      txt(titleText,105,335,870,360,`800 ${titleSize}px sans`,p.bg);
+      txt(orgText,108,720,820,85,"500 28px sans",p.panel);
+      if(benefitText)txt(benefitText,108,830,820,90,"700 30px sans",p.bg);
+    } else if(family===6){
+      box(0,0,520,H,p.panel); box(565,70,445,220,p.accent); box(565,330,445,625,p.bg); box(565,1000,445,185,"#FFFFFF");
+      txt("YOUTH\nOPPORTUNITIES",80,95,350,115,"800 35px sans","#FFFFFF");
+      txt(p.label,600,125,375,45,"800 25px sans",p.bg,"center");
+      txt(titleText,70,350,400,470,`800 ${Math.max(45,titleSize-10)}px sans`,"#FFFFFF");
+      txt(orgText,70,845,405,100,"500 27px sans",p.soft);
+      if(benefitText)txt(benefitText,600,430,375,150,"700 30px sans","#FFFFFF","center");
+    } else {
+      box(58,55,964,250,p.panel); box(58,350,964,605,p.bg); box(58,1000,964,185,"#FFFFFF");
+      txt("YOUTH OPPORTUNITIES",90,95,650,48,"800 31px sans","#FFFFFF");
+      txt(p.label,735,95,250,40,"800 23px sans",p.accent,"right");
+      txt(titleText,95,425,890,340,`800 ${titleSize}px sans`,"#FFFFFF","center");
+      txt(orgText,125,785,830,80,"500 28px sans",p.soft,"center");
+      if(benefitText)txt(benefitText,125,875,830,70,"700 29px sans","#FFFFFF","center");
     }
 
-    addText("DEADLINE",layout===3?435:105,1035,260,35,"800 23px sans",p.bg);
-    addText(safeText(deadline),layout===3?435:105,1082,layout===3?535:830,65,"800 43px sans",p.bg);
-    addText("youthopp.yifoss.org",70,1260,520,42,"700 28px sans","#FFFFFF");
-    addText("Verified opportunity details",690,1263,320,35,"600 22px sans",p.soft,"right");
+    const deadlineLeft=family===1?445:family===6?600:105;
+    const deadlineWidth=family===1?535:family===6?375:820;
+    const deadlineBg=(family===5||family===6)?p.panel:p.bg;
+    txt("DEADLINE",deadlineLeft,1030,250,34,"800 22px sans",deadlineBg);
+    txt(safeText(deadline),deadlineLeft,1072,deadlineWidth,68,"800 41px sans",deadlineBg);
+    txt("youthopp.yifoss.org",70,1260,520,42,"700 27px sans","#FFFFFF");
+    txt("Verified opportunity details",690,1263,320,35,"600 21px sans",p.soft,"right");
 
     image=await sharp(image).composite(overlays).png({quality:95,compressionLevel:9}).toBuffer();
 
@@ -187,7 +214,7 @@ export default async (req) => {
       ok:true,
       opportunity_id:id,
       graphic_url:`${BASE}/graphics/${id}.png`,
-      renderer:"deterministic-v5-professional-layouts"
+      renderer:"dynamic-v6-16-layout-compositions"
     });
   } catch (e) {
     return Response.json({ok:false,error:e?.message||String(e)},{status:500});
