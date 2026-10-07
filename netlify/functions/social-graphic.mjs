@@ -100,8 +100,12 @@ export default async (req) => {
       }
     } catch {}
 
+    if (Netlify.context?.deploy?.context && Netlify.context.deploy.context !== "production") {
+      return Response.json({ok:false,error:"Graphic writes are restricted to production."},{status:403});
+    }
+
     const store=getStore("youth-opportunities-graphics");
-    await store.set(`${id}.png`,image,{metadata:{source:"auto-renderer",opportunity_id:id,created_at:new Date().toISOString()}});
+    await store.set(`${id}.png`,image);
 
     return Response.json({
       ok:true,
