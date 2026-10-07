@@ -17,13 +17,42 @@ async function getEmbeddedFont() {
   return fontDataPromise;
 }
 
-const palettes = [
-  { bg:"#071A2B", panel:"#0E2A43", accent:"#35C6A3", soft:"#D9FFF5" },
-  { bg:"#20113A", panel:"#34205A", accent:"#FFB84D", soft:"#FFF1D8" },
-  { bg:"#10251C", panel:"#19382A", accent:"#8FD36B", soft:"#E9F9DF" },
-  { bg:"#27131A", panel:"#45212D", accent:"#F06A8A", soft:"#FFE5EC" },
-  { bg:"#101B36", panel:"#182A51", accent:"#69A7FF", soft:"#E2EEFF" }
-];
+const themes = {
+  scholarship: { bg:"#071A2B", panel:"#0E2A43", accent:"#D7A93D", soft:"#EAF4FF", label:"SCHOLARSHIP", motif:"academic" },
+  fellowship:  { bg:"#24123D", panel:"#3A205D", accent:"#FFB84D", soft:"#FFF1D8", label:"FELLOWSHIP", motif:"network" },
+  internship:  { bg:"#10251C", panel:"#19382A", accent:"#78D6A0", soft:"#E9F9DF", label:"INTERNSHIP", motif:"career" },
+  job:         { bg:"#142033", panel:"#213653", accent:"#66B7FF", soft:"#E5F3FF", label:"CAREER", motif:"career" },
+  grant:       { bg:"#29151D", panel:"#48242F", accent:"#F58AA4", soft:"#FFE9EF", label:"GRANT / FUNDING", motif:"funding" },
+  competition: { bg:"#17183A", panel:"#27295A", accent:"#9D91FF", soft:"#ECEAFF", label:"COMPETITION", motif:"award" },
+  conference:  { bg:"#10233A", panel:"#193654", accent:"#53D5C3", soft:"#E1FFFA", label:"CONFERENCE / SUMMIT", motif:"event" },
+  training:    { bg:"#30210D", panel:"#503717", accent:"#FFC861", soft:"#FFF3D8", label:"TRAINING", motif:"learning" },
+  opportunity: { bg:"#101B36", panel:"#182A51", accent:"#69A7FF", soft:"#E2EEFF", label:"OPPORTUNITY", motif:"general" }
+};
+
+function chooseTheme(category="", title="") {
+  const s=(category+" "+title).toLowerCase();
+  if (/scholarship|studentship|academic merit/.test(s)) return themes.scholarship;
+  if (/fellowship|fellow/.test(s)) return themes.fellowship;
+  if (/internship|intern|trainee/.test(s)) return themes.internship;
+  if (/\bjob\b|vacancy|career|employment|young professional/.test(s)) return themes.job;
+  if (/grant|fund|funding|prize|award/.test(s)) return themes.grant;
+  if (/competition|challenge|contest|hackathon/.test(s)) return themes.competition;
+  if (/conference|summit|forum|congress/.test(s)) return themes.conference;
+  if (/training|course|academy|bootcamp|workshop/.test(s)) return themes.training;
+  return themes.opportunity;
+}
+
+function motifSvg(theme,id) {
+  const variant=Number(id)%4;
+  if (theme.motif==="academic") return `<path d="M690 180 L850 105 L1010 180 L850 255 Z" fill="${theme.accent}" opacity=".16"/><path d="M745 235 Q850 305 955 235" fill="none" stroke="${theme.accent}" stroke-width="10" opacity=".14"/>`;
+  if (theme.motif==="network") return `<g fill="${theme.accent}" opacity=".16"><circle cx="790" cy="130" r="28"/><circle cx="970" cy="215" r="34"/><circle cx="845" cy="315" r="24"/></g><g stroke="${theme.accent}" stroke-width="7" opacity=".13"><line x1="790" y1="130" x2="970" y2="215"/><line x1="970" y1="215" x2="845" y2="315"/><line x1="845" y1="315" x2="790" y2="130"/></g>`;
+  if (theme.motif==="career") return `<rect x="760" y="120" width="230" height="160" rx="28" fill="none" stroke="${theme.accent}" stroke-width="12" opacity=".13"/><path d="M820 120 V85 H930 V120" fill="none" stroke="${theme.accent}" stroke-width="12" opacity=".13"/>`;
+  if (theme.motif==="funding") return `<circle cx="880" cy="190" r="115" fill="none" stroke="${theme.accent}" stroke-width="18" opacity=".13"/><path d="M880 110 V270 M830 150 H905 Q950 150 950 190 Q950 230 905 230 H825" fill="none" stroke="${theme.accent}" stroke-width="12" opacity=".13"/>`;
+  if (theme.motif==="award") return `<path d="M875 90 L910 155 L985 165 L930 218 L944 292 L875 257 L806 292 L820 218 L765 165 L840 155 Z" fill="${theme.accent}" opacity=".14"/>`;
+  if (theme.motif==="event") return `<g stroke="${theme.accent}" stroke-width="11" opacity=".13" fill="none"><path d="M760 115 H990 V310 H760 Z"/><path d="M760 175 H990"/><path d="M815 80 V145 M935 80 V145"/></g>`;
+  if (theme.motif==="learning") return `<path d="M760 135 Q850 95 940 135 V300 Q850 260 760 300 Z" fill="none" stroke="${theme.accent}" stroke-width="12" opacity=".14"/><path d="M850 115 V280" stroke="${theme.accent}" stroke-width="10" opacity=".14"/>`;
+  return variant%2 ? `<circle cx="910" cy="160" r="170" fill="${theme.accent}" opacity=".10"/>` : `<path d="M760 80 L1040 80 L1040 360 Z" fill="${theme.accent}" opacity=".09"/>`;
+}
 
 function esc(v="") {
   return String(v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
@@ -72,7 +101,7 @@ export default async (req) => {
     const deadline=prettyDate(body.deadline);
     if (!/^\d+$/.test(id) || !title) return Response.json({ok:false,error:"id and title are required"},{status:400});
 
-    // Fetch and embed the font before rendering. If this fails, return an error instead of publishing a broken graphic.\n    const fontBase64 = await getEmbeddedFont();\n\n    const p=palettes[Number(id)%palettes.length];
+    // Fetch and embed the font before rendering. If this fails, return an error instead of publishing a broken graphic.\n    const fontBase64 = await getEmbeddedFont();\n\n    const p=chooseTheme(category,title);
     const titleLines=words(title,28,4);
     const orgLines=words(organization,42,2);
     const benefitLines=words(funding,38,2);
@@ -85,12 +114,12 @@ export default async (req) => {
 
     const svg=`<svg width="1080" height="1350" viewBox="0 0 1080 1350" xmlns="http://www.w3.org/2000/svg">\n      <style>\n        @font-face {\n          font-family: "YOInter";\n          src: url("data:font/ttf;base64,${fontBase64}") format("truetype");\n          font-style: normal;\n          font-weight: 100 900;\n        }\n        text { font-family: "YOInter"; }\n      </style>
       <rect width="1080" height="1350" fill="${p.bg}"/>
-      <circle cx="970" cy="100" r="250" fill="${p.accent}" opacity=".12"/>
+      ${motifSvg(p,id)}
       <circle cx="70" cy="1240" r="280" fill="${p.accent}" opacity=".08"/>
       <rect x="0" y="0" width="18" height="1350" fill="${p.accent}"/>
       <text x="76" y="105" font-family="YOInter" font-size="31" font-weight="800" fill="#FFFFFF" letter-spacing="1.5">YOUTH OPPORTUNITIES</text>
       <rect x="76" y="145" width="250" height="54" rx="27" fill="${p.accent}"/>
-      <text x="201" y="181" text-anchor="middle" font-family="YOInter" font-size="25" font-weight="800" fill="${p.bg}">${esc(category.toUpperCase().slice(0,22))}</text>
+      <text x="201" y="181" text-anchor="middle" font-family="YOInter" font-size="25" font-weight="800" fill="${p.bg}">${esc(p.label)}</text>
       ${textLines(titleLines,76,300,titleSize,800,"#FFFFFF",1.16)}
       ${textLines(orgLines,78,665,30,500,p.soft,1.25)}
       ${benefitBlock}
@@ -125,7 +154,7 @@ export default async (req) => {
       ok:true,
       opportunity_id:id,
       graphic_url:`${BASE}/graphics/${id}.png`,
-      renderer:"deterministic-v2-embedded-inter"
+      renderer:"deterministic-v3-category-themes"
     });
   } catch (e) {
     return Response.json({ok:false,error:e?.message||String(e)},{status:500});
