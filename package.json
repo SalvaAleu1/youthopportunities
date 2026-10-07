@@ -1,0 +1,8 @@
+{
+  "name": "youth-opportunities-automation",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@netlify/blobs": "latest"
+  }
+}
