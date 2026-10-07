@@ -2,21 +2,6 @@ import { getStore } from "@netlify/blobs";
 import sharp from "sharp";
 
 const BASE = "https://youthopp.yifoss.org";
-const FONT_URL = "https://raw.githubusercontent.com/google/fonts/main/ofl/inter/Inter%5Bopsz,wght%5D.ttf";
-let fontDataPromise;
-
-async function getEmbeddedFont() {
-  if (!fontDataPromise) {
-    fontDataPromise = fetch(FONT_URL).then(async (r) => {
-      if (!r.ok) throw new Error(`Font download failed: HTTP ${r.status}`);
-      const buf = Buffer.from(await r.arrayBuffer());
-      if (buf.length < 100000) throw new Error("Font download returned an invalid font file.");
-      return buf.toString("base64");
-    });
-  }
-  return fontDataPromise;
-}
-
 const themes = {
   scholarship: { bg:"#071A2B", panel:"#0E2A43", accent:"#D7A93D", soft:"#EAF4FF", label:"SCHOLARSHIP", motif:"academic" },
   fellowship:  { bg:"#24123D", panel:"#3A205D", accent:"#FFB84D", soft:"#FFF1D8", label:"FELLOWSHIP", motif:"network" },
@@ -112,26 +97,74 @@ export default async (req) => {
       ${textLines(benefitLines,112,868,35,700,"#FFFFFF",1.2)}
     ` : "";
 
-    const svg=`<svg width="1080" height="1350" viewBox="0 0 1080 1350" xmlns="http://www.w3.org/2000/svg">\n      <style>\n        @font-face {\n          font-family: "YOInter";\n          src: url("data:font/ttf;base64,${fontBase64}") format("truetype");\n          font-style: normal;\n          font-weight: 100 900;\n        }\n        text { font-family: "YOInter"; }\n      </style>
-      <rect width="1080" height="1350" fill="${p.bg}"/>
-      ${motifSvg(p,id)}
-      <circle cx="70" cy="1240" r="280" fill="${p.accent}" opacity=".08"/>
-      <rect x="0" y="0" width="18" height="1350" fill="${p.accent}"/>
-      <text x="76" y="105" font-family="YOInter" font-size="31" font-weight="800" fill="#FFFFFF" letter-spacing="1.5">YOUTH OPPORTUNITIES</text>
-      <rect x="76" y="145" width="250" height="54" rx="27" fill="${p.accent}"/>
-      <text x="201" y="181" text-anchor="middle" font-family="YOInter" font-size="25" font-weight="800" fill="${p.bg}">${esc(p.label)}</text>
-      ${textLines(titleLines,76,300,titleSize,800,"#FFFFFF",1.16)}
-      ${textLines(orgLines,78,665,30,500,p.soft,1.25)}
-      ${benefitBlock}
-      <rect x="76" y="1000" width="928" height="185" rx="34" fill="#FFFFFF"/>
-      <text x="112" y="1055" font-family="YOInter" font-size="24" font-weight="800" fill="${p.bg}" letter-spacing="2">DEADLINE</text>
-      <text x="112" y="1123" font-family="YOInter" font-size="44" font-weight="800" fill="${p.bg}">${esc(deadline)}</text>
-      <rect x="76" y="1232" width="928" height="2" fill="${p.accent}" opacity=".65"/>
-      <text x="76" y="1288" font-family="YOInter" font-size="28" font-weight="700" fill="#FFFFFF">youthopp.yifoss.org</text>
-      <text x="1004" y="1288" text-anchor="end" font-family="YOInter" font-size="23" font-weight="600" fill="${p.soft}">Verified opportunity details</text>
-    </svg>`;
+    // Render text with Sharp/libvips directly. This avoids SVG font substitution and tofu glyphs.
+    const W=1080, H=1350;
+    const safeText=(v="")=>String(v).replace(/[<>]/g,"");
+    const titleText=titleLines.map(safeText).join("\n");
+    const orgText=orgLines.map(safeText).join("\n");
+    const benefitText=benefitLines.map(safeText).join("\n");
+    const layout=Number(id)%4;
 
-    let image=await sharp(Buffer.from(svg)).png({quality:95,compressionLevel:9}).toBuffer();
+    let image=await sharp({
+      create:{width:W,height:H,channels:4,background:p.bg}
+    }).png().toBuffer();
+
+    const overlays=[];
+    const addBox=(left,top,width,height,background)=>overlays.push({input:{create:{width,height,channels:4,background}},left,top});
+    const addText=(text,left,top,width,height,font,background,align="left")=>{
+      if(!text) return;
+      overlays.push({input:{text:{text,font,width,height,align,rgba:true}},left,top});
+    };
+
+    // Four real layout families selected deterministically per opportunity.
+    if(layout===0){
+      addBox(0,0,18,H,p.accent);
+      addBox(70,142,300,58,p.accent);
+      addBox(70,775,940,175,p.panel);
+      addBox(70,1005,940,180,"#FFFFFF");
+      addText("YOUTH OPPORTUNITIES",70,62,720,52,"800 32px sans","#FFFFFF");
+      addText(p.label,95,155,250,38,"800 25px sans",p.bg,"center");
+      addText(titleText,70,280,910,355,`800 ${titleSize}px sans`,"#FFFFFF");
+      addText(orgText,72,650,870,92,"500 30px sans",p.soft);
+      if(benefitText){addText("SUPPORT",105,802,250,36,"800 24px sans",p.accent);addText(benefitText,105,846,820,90,"700 34px sans","#FFFFFF");}
+    }else if(layout===1){
+      addBox(0,0,W,315,p.panel);
+      addBox(68,350,260,58,p.accent);
+      addBox(68,800,944,150,p.panel);
+      addBox(68,1005,944,180,"#FFFFFF");
+      addText("YOUTH OPPORTUNITIES",68,72,700,52,"800 32px sans","#FFFFFF");
+      addText(p.label,88,362,220,38,"800 25px sans",p.bg,"center");
+      addText(titleText,68,450,920,330,`800 ${titleSize}px sans`,"#FFFFFF");
+      addText(orgText,72,725,880,75,"500 29px sans",p.soft);
+      if(benefitText)addText(benefitText,105,830,820,95,"700 34px sans","#FFFFFF");
+    }else if(layout===2){
+      addBox(55,55,970,1180,p.panel);
+      addBox(90,150,300,58,p.accent);
+      addBox(90,810,900,145,p.bg);
+      addBox(90,1000,900,180,"#FFFFFF");
+      addText("YOUTH OPPORTUNITIES",90,82,720,50,"800 31px sans","#FFFFFF");
+      addText(p.label,115,163,250,38,"800 25px sans",p.bg,"center");
+      addText(titleText,90,300,880,370,`800 ${titleSize}px sans`,"#FFFFFF","center");
+      addText(orgText,120,690,820,90,"500 29px sans",p.soft,"center");
+      if(benefitText)addText(benefitText,125,838,810,90,"700 33px sans","#FFFFFF","center");
+    }else{
+      addBox(0,0,350,H,p.panel);
+      addBox(405,120,270,58,p.accent);
+      addBox(405,780,605,170,p.panel);
+      addBox(405,1005,605,180,"#FFFFFF");
+      addText("YOUTH\nOPPORTUNITIES",62,90,250,115,"800 34px sans","#FFFFFF","center");
+      addText(p.label,425,133,230,38,"800 24px sans",p.bg,"center");
+      addText(titleText,405,250,605,390,`800 ${Math.max(55,titleSize-7)}px sans`,"#FFFFFF");
+      addText(orgText,405,660,600,90,"500 28px sans",p.soft);
+      if(benefitText)addText(benefitText,435,820,545,95,"700 31px sans","#FFFFFF");
+    }
+
+    addText("DEADLINE",layout===3?435:105,1035,260,35,"800 23px sans",p.bg);
+    addText(safeText(deadline),layout===3?435:105,1082,layout===3?535:830,65,"800 43px sans",p.bg);
+    addText("youthopp.yifoss.org",70,1260,520,42,"700 28px sans","#FFFFFF");
+    addText("Verified opportunity details",690,1263,320,35,"600 22px sans",p.soft,"right");
+
+    image=await sharp(image).composite(overlays).png({quality:95,compressionLevel:9}).toBuffer();
 
     // Add the real Youth Opportunities logo when available. Failure here never blocks rendering.
     try {
@@ -154,7 +187,7 @@ export default async (req) => {
       ok:true,
       opportunity_id:id,
       graphic_url:`${BASE}/graphics/${id}.png`,
-      renderer:"deterministic-v3-category-themes"
+      renderer:"deterministic-v5-professional-layouts"
     });
   } catch (e) {
     return Response.json({ok:false,error:e?.message||String(e)},{status:500});
