@@ -16,7 +16,7 @@ const themes={Job:["#142c40","#7bc4e8"],Competition:["#312348","#eab9ff"],Climat
 function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
 function wrap(text,maxWidth,size,maxLines){ctx.font='800 '+size+'px system-ui';const words=text.split(/\s+/);let lines=[],line='';for(const word of words){const next=line?line+' '+word:word;if(ctx.measureText(next).width>maxWidth&&line){lines.push(line);line=word}else line=next;}if(line)lines.push(line);if(lines.length>maxLines){lines=lines.slice(0,maxLines);while(ctx.measureText(lines[maxLines-1]+'…').width>maxWidth&&lines[maxLines-1].length>1)lines[maxLines-1]=lines[maxLines-1].slice(0,-1);lines[maxLines-1]+='…';}return lines}
 const logo=new Image();let logoReady=false;logo.onload=()=>{logoReady=true;render()};logo.onerror=()=>{logoReady=false;console.error('Youth Opportunities logo failed to load')};logo.src=new URL('/logo.png',location.origin).href;
-function slug(s){return s.toLowerCase().normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}
+function slug(s){return s.toLowerCase().normalize('NFKD').replace(/[^\x00-\x7F]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}
 function hash(s){let n=2166136261;for(const ch of s)n=Math.imul(n^ch.charCodeAt(0),16777619)>>>0;return n}
 function line(x1,y1,x2,y2,color,width=7){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
 function circ(x,y,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
@@ -64,7 +64,7 @@ ctx.textAlign='left';ctx.textBaseline='top';ctx.fillStyle='#ffffff';
 ctx.font='800 29px system-ui';ctx.fillText('youthopp.yifoss.org',68,1216);
 ctx.font='600 19px system-ui';ctx.fillText('OPPORTUNITY DETAILS',68,1261);
 ctx.font='500 19px system-ui';
-const short=url.replace('https://','').replace('http://','');
+const short=url.startsWith('https://')?url.slice(8):url.startsWith('http://')?url.slice(7):url;
 const linkLines=wrap(short,945,19,2);
 linkLines.forEach((l,i)=>ctx.fillText(l,68,1290+i*23));
 }
