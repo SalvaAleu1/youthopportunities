@@ -55,10 +55,15 @@ ctx.globalAlpha=.13;circ(symbolX,symbolY,210,accent);ctx.globalAlpha=1;drawSymbo
 const titleY=layout%4===3?615:625;let size=69,lines=wrap(title,905,size,5);
 while(lines.length>3&&size>48){size-=3;lines=wrap(title,905,size,5)}
 ctx.fillStyle=white;ctx.font='800 '+size+'px system-ui';lines.forEach((l,i)=>ctx.fillText(l,85,titleY+i*(size*1.16)));
-const orgY=Math.min(855,titleY+lines.length*size*1.16+12);ctx.fillStyle=white;ctx.font='600 29px system-ui';wrap(org,900,29,2).forEach((l,i)=>ctx.fillText(l,85,orgY+i*38));
+const orgY=Math.min(850,titleY+lines.length*size*1.16+12);ctx.fillStyle=white;ctx.font='600 29px system-ui';wrap(org,900,29,2).forEach((l,i)=>ctx.fillText(l,85,orgY+i*38));
 const eligibility=document.getElementById('eligibility').value.trim(),benefits=document.getElementById('benefits').value.trim();
-function info(label,value,y){if(!value)return y;ctx.fillStyle=accent;ctx.font='800 21px system-ui';ctx.fillText(label,85,y);ctx.fillStyle=white;ctx.font='500 24px system-ui';const lines=wrap(value,900,24,2);lines.forEach((v,i)=>ctx.fillText(v,85,y+29+i*29));return y+39+lines.length*29;}
-let infoY=Math.max(890,orgY+75);if(infoY<1040){infoY=info('ELIGIBILITY',eligibility,infoY);if(infoY<1005)info('BENEFITS',benefits,infoY);}
+// Keep all variable-length details within a reserved area above the deadline card.
+function compact(value,max=85){const clean=String(value||'').replace(/\\s+/g,' ').trim();return clean.length>max?clean.slice(0,max-1).replace(/\\s+\\S*$/,'')+'…':clean;}
+function info(label,value,y,limit){if(!value||y+65>limit)return y;ctx.fillStyle=accent;ctx.font='800 20px system-ui';ctx.fillText(label,85,y);ctx.fillStyle=white;ctx.font='500 23px system-ui';const rows=wrap(compact(value),900,23,1);rows.forEach(v=>ctx.fillText(v,85,y+28));return y+68;}
+const infoLimit=1030;
+let infoY=Math.max(865,orgY+Math.min(2,wrap(org,900,29,2).length)*38+15);
+if(infoY+65<infoLimit)infoY=info('ELIGIBILITY',eligibility,infoY,infoLimit);
+if(infoY+65<infoLimit)infoY=info('BENEFITS',benefits,infoY,infoLimit);
 rect(65,1050,950,125,layout%4===2?bg:(layout%4===3?bg:'#ffffff'));ctx.fillStyle=layout%4===2?'#ffffff':layout%4===3?'#ffffff':bg;ctx.font='700 22px system-ui';ctx.fillText('APPLICATION DEADLINE',93,1064);ctx.font='800 37px system-ui';ctx.fillText(deadline||'See opportunity details',93,1101);
 // Consistent high-contrast footer on every layout.
 rect(0,1195,1080,155,'#092c25');
