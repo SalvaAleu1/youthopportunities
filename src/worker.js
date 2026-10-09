@@ -13,7 +13,7 @@ export default {
    if(auth!==`Bearer ${env.GRAPHICS_UPLOAD_TOKEN}`)return json({ok:false,error:"Unauthorized"},401);
    if(!env.GRAPHICS_BUCKET||!env.GRAPHICS_PUBLIC_BASE)return json({ok:false,error:"Graphics storage is not configured"},503);
    const id=(request.headers.get("x-opportunity-id")||"").trim();
-   if(!/^\\d{1,12}$/.test(id))return json({ok:false,error:"Valid opportunity ID required"},400);
+   if(!/^[0-9]{1,12}$/.test(id))return json({ok:false,error:"Valid opportunity ID required"},400);
    const mime=(request.headers.get("content-type")||"").split(";")[0].trim().toLowerCase();
    if(mime!=="image/png")return json({ok:false,error:"Only PNG images accepted"},415);
    const length=Number(request.headers.get("content-length")||0);
@@ -29,7 +29,7 @@ export default {
    // Versioned names prevent replacing existing published graphics.
    const key=`opportunities/${id}/${crypto.randomUUID()}.png`;
    await env.GRAPHICS_BUCKET.put(key,bytes,{httpMetadata:{contentType:"image/png",cacheControl:"public, max-age=31536000, immutable"},customMetadata:{opportunityId:id}});
-   return json({ok:true,opportunity_id:id,graphic_url:env.GRAPHICS_PUBLIC_BASE.replace(/\\/$/,"")+"/"+key,key,width,height});
+   return json({ok:true,opportunity_id:id,graphic_url:env.GRAPHICS_PUBLIC_BASE.replace(new RegExp("/+$"),"")+"/"+key,key,width,height});
   }
   if(url.pathname.startsWith("/api/"))return json({ok:false,error:"Unknown API route"},404);
   return env.ASSETS.fetch(request);
