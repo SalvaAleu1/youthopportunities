@@ -37,7 +37,7 @@ function symbolFor(kind,x,y,accent){
  };
  return group(symbols[kind]||symbols.training);
 }
-function inferSymbol(title,category){const t=(title+" "+category).toLowerCase();if(/farm|agri|food|crop|soil/.test(t))return"agriculture";if(/climat|environment|green|sustainab|energy/.test(t))return"climate";if(/\\bai\\b|digital|tech|software|coding|cyber|data|innovation/.test(t))return"technology";if(/health|medical|nurs|hospital/.test(t))return"health";if(/scholarship|university|student|education/.test(t))return"scholarship";if(/fellowship|leadership|exchange|mentor/.test(t))return"fellowship";if(/conference|summit|forum/.test(t))return"conference";if(/grant|fund|entrepreneur|startup/.test(t))return"grant";if(/competition|contest|challenge/.test(t))return"competition";if(/intern|job|career/.test(t))return"job";return category.toLowerCase();}
+function inferSymbol(title,category){const t=(title+" "+category).toLowerCase();if(/farm|agri|food|crop|soil/.test(t))return"agriculture";if(/climat|environment|green|sustainab|energy/.test(t))return"climate";if(/\bai\b|digital|tech|software|coding|cyber|data|innovation/.test(t))return"technology";if(/health|medical|nurs|hospital/.test(t))return"health";if(/scholarship|university|student|education/.test(t))return"scholarship";if(/fellowship|leadership|exchange|mentor/.test(t))return"fellowship";if(/conference|summit|forum/.test(t))return"conference";if(/grant|fund|entrepreneur|startup/.test(t))return"grant";if(/competition|contest|challenge/.test(t))return"competition";if(/intern|job|career/.test(t))return"job";return category.toLowerCase();}
 function svgFor(d,logo){
  const category=String(d.category||"Opportunity").trim();
  const [bg,accent]=colors[category]||["#183d38","#a3e2c0"];
@@ -48,7 +48,7 @@ function svgFor(d,logo){
  const titleSize=titleLines.length>3?49:titleLines.length>2?56:65;
  const titleY=610,orgY=Math.min(850,titleY+titleLines.length*titleSize*1.18+22);
  const infoY=Math.max(895,orgY+70);
- const website=String(d.websiteUrl||d.website_url||"").replace(/^https?:\\/\\//,"");
+ const website=String(d.websiteUrl||d.website_url||"").replace("https://","").replace("http://","");
  const deadline=String(d.deadline||"See opportunity details");
  const fg=light?"#15352c":"#ffffff";
  const top=variant%4===1?'<rect width="24" height="1350" fill="'+accent+'"/>':variant%4===2?'<rect x="48" y="260" width="984" height="910" fill="#ffffff"/>':variant%4===3?'<rect y="280" width="1080" height="8" fill="'+accent+'" opacity=".6"/>':'<rect x="65" y="246" width="950" height="5" fill="'+accent+'"/>';
