@@ -10,5 +10,8 @@
       "binding": "GRAPHICS_BUCKET",
       "bucket_name": "youth-opportunities-graphics"
     }
-  ]
+  ],
+  "vars": {
+    "GRAPHICS_PUBLIC_BASE": "https://pub-2d97091820da4345b1475dc5c27b0c53.r2.dev"
+  }
 }
