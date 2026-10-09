@@ -1,3 +1,4 @@
+import { renderOpportunity } from "./render-graphic.js";
 const json=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store",...headers}});
 const maxBytes=5*1024*1024;
 export default {
@@ -5,6 +6,24 @@ export default {
   const url=new URL(request.url);
   if(url.pathname==="/api/graphics/health"){
    return json({ok:true,storage_configured:!!env.GRAPHICS_BUCKET,upload_auth_configured:!!env.GRAPHICS_UPLOAD_TOKEN,public_base_configured:!!env.GRAPHICS_PUBLIC_BASE});
+  }
+  if(url.pathname==="/api/graphics/render"){
+   if(request.method!=="POST")return json({ok:false,error:"Method not allowed"},405);
+   if(!env.GRAPHICS_UPLOAD_TOKEN)return json({ok:false,error:"Renderer authentication not configured"},503);
+   if(request.headers.get("authorization")!=="Bearer "+env.GRAPHICS_UPLOAD_TOKEN)return json({ok:false,error:"Unauthorized"},401);
+   if(!env.GRAPHICS_BUCKET||!env.GRAPHICS_PUBLIC_BASE)return json({ok:false,error:"Graphics storage not configured"},503);
+   let data;
+   try{data=await request.json();}catch{return json({ok:false,error:"Invalid JSON"},400);}
+   const id=String(data.id||"").trim();
+   if(!/^[0-9]{1,12}$/.test(id)||!String(data.title||"").trim())return json({ok:false,error:"Opportunity ID and title required"},400);
+   const websiteUrl=String(data.websiteUrl||data.website_url||"").trim();
+   if(!websiteUrl.startsWith("https://youthopp.yifoss.org/"))return json({ok:false,error:"Canonical opportunity URL required"},400);
+   try{
+    const bytes=await renderOpportunity(data,env,request);
+    const key="opportunities/"+id+"/"+crypto.randomUUID()+".png";
+    await env.GRAPHICS_BUCKET.put(key,bytes,{httpMetadata:{contentType:"image/png",cacheControl:"public, max-age=31536000, immutable"},customMetadata:{opportunityId:id}});
+    return json({ok:true,opportunity_id:id,graphic_url:env.GRAPHICS_PUBLIC_BASE.replace(new RegExp("/+$"),"")+"/"+key,key,width:1080,height:1350});
+   }catch(error){console.error("Graphic rendering failed",error);return json({ok:false,error:"Graphic rendering failed: "+String(error.message||error)},500);}
   }
   if(url.pathname==="/api/graphics/upload"){
    if(request.method!=="POST")return json({ok:false,error:"Method not allowed"},405);
