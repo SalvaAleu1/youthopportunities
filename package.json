@@ -4,6 +4,7 @@
   "type": "module",
   "dependencies": {
     "@netlify/blobs": "latest",
-    "sharp": "^0.34.4"
+    "sharp": "^0.34.4",
+    "@resvg/resvg-wasm": "^2.6.2"
   }
 }
