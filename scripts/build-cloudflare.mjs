@@ -1,4 +1,4 @@
-import { readdir, mkdir, copyFile, stat } from "node:fs/promises";
+import { readdir, mkdir, copyFile, stat, readFile, writeFile } from "node:fs/promises";
 import { join, extname } from "node:path";
 
 const root = process.cwd();
@@ -28,3 +28,13 @@ await mkdir(output, { recursive: true });
 await copyPublic();
 if (copied === 0) throw new Error("No public assets copied");
 console.log(`Cloudflare public build: copied ${copied} assets to dist`);
+
+const logoBytes = await readFile(join(root, "logo.png"));
+if (logoBytes.length < 100 || logoBytes.length > 2_000_000) throw new Error("Logo file is missing or invalid");
+let logoMime;
+if (logoBytes.subarray(0,4).equals(Buffer.from([137,80,78,71]))) logoMime="image/png";
+else if (logoBytes.subarray(0,2).equals(Buffer.from([255,216]))) logoMime="image/jpeg";
+else if (logoBytes.subarray(0,4).toString("ascii")==="RIFF") logoMime="image/webp";
+else throw new Error("Unsupported logo image format; expected PNG, JPEG or WebP");
+await writeFile(join(root,"src","generated-logo.js"), "export const BRAND_LOGO = "+JSON.stringify("data:"+logoMime+";base64,"+logoBytes.toString("base64"))+";\\n");
+console.log("Embedded Youth Opportunities brand logo into worker bundle");
