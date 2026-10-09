@@ -15,7 +15,7 @@
     }
   ],
   "vars": {
-    "GRAPHICS_PUBLIC_BASE": "https://pub-2d97091820da4345b1475dc5c27b0c53.r2.dev"
+    "GRAPHICS_PUBLIC_BASE": "https://graphics.yifoss.org"
   },
   "main": "src/worker.js"
 }
