@@ -46,7 +46,7 @@ function svgFor(d,logo){
  const light=variant%4===2;
  const titleLines=lines(title,32,4);
  const titleSize=titleLines.length>3?49:titleLines.length>2?56:65;
- const titleY=610,orgY=Math.min(850,titleY+titleLines.length*titleSize*1.18+22);
+ const titleY=645,orgY=Math.min(850,titleY+titleLines.length*titleSize*1.18+22);
  const infoY=Math.max(895,orgY+70);
  const website=String(d.websiteUrl||d.website_url||"").replace("https://","").replace("http://","");
  const deadline=String(d.deadline||"See opportunity details");
@@ -54,8 +54,26 @@ function svgFor(d,logo){
  const top=variant%4===1?'<rect width="24" height="1350" fill="'+accent+'"/>':variant%4===2?'<rect x="48" y="260" width="984" height="910" fill="#ffffff"/>':variant%4===3?'<rect y="280" width="1080" height="8" fill="'+accent+'" opacity=".6"/>':'<rect x="65" y="246" width="950" height="5" fill="'+accent+'"/>';
  const image=logo?'<image href="'+logo+'" x="72" y="64" width="104" height="104" preserveAspectRatio="xMidYMid meet"/>':'<circle cx="124" cy="116" r="52" fill="'+accent+'"/><text x="100" y="128" fill="'+bg+'" font-size="34" font-weight="800">YO</text>';
  const info=(label,value,y)=>value&&y<1015?'<text x="85" y="'+y+'" font-size="22" fill="'+accent+'" font-weight="800">'+label+'</text>'+textLines(value,85,y+36,24,fg,500,58,2,1.2):'';
- const mark='<circle cx="795" cy="440" r="207" fill="'+accent+'" opacity=".12"/>'+symbolFor(kind,795,440,accent);
+ const mark='<circle cx="825" cy="416" r="155" fill="'+accent+'" opacity=".12"/><g transform="translate(825 416) scale(.72) translate(-825 -416)">'+symbolFor(kind,825,416,accent)+'</g>';
  return '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350"><rect width="1080" height="1350" fill="'+bg+'"/>'+top+'<rect width="1080" height="18" fill="'+accent+'"/><g font-family="Roboto,Arial,sans-serif">'+image+'<text x="196" y="124" font-size="31" font-weight="800" fill="#ffffff">YOUTH OPPORTUNITIES</text>'+mark+'<text x="85" y="335" font-size="31" font-weight="800" fill="'+accent+'">'+escapeXml(category.toUpperCase())+'</text>'+textLines(title,85,titleY,titleSize,fg,800,32,4,1.18)+textLines(org,85,orgY,30,fg,600,54,2,1.24)+info("ELIGIBILITY",d.eligibility,infoY)+info("BENEFITS",d.benefits,infoY+95)+'<rect x="65" y="1050" width="950" height="125" fill="'+(light?bg:"#ffffff")+'"/><text x="93" y="1093" font-size="23" font-weight="800" fill="'+(light?"#ffffff":bg)+'">APPLICATION DEADLINE</text>'+textLines(deadline,93,1146,36,light?"#ffffff":bg,800,45,1)+'<rect y="1195" width="1080" height="155" fill="#092c25"/><rect y="1195" width="1080" height="7" fill="'+accent+'"/><text x="68" y="1244" font-size="30" fill="#ffffff" font-weight="800">youthopp.yifoss.org</text><text x="68" y="1281" font-size="19" fill="#ffffff" font-weight="700">OPPORTUNITY DETAILS</text>'+textLines(website,68,1311,19,"#ffffff",500,91,2,1.14)+'</g></svg>';
 }
 function base64(bytes){let s="";for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s);}
-export async function renderOpportunity(d,env,request){if(!initialized)initialized=initWasm(wasm);await initialized;let logo="";try{const url=new URL("/logo.png",request.url);const response=await env.ASSETS.fetch(new Request(url));if(response.ok){const mime=(response.headers.get("content-type")||"").split(";")[0];const bytes=new Uint8Array(await response.arrayBuffer());if(bytes[0]===137&&bytes[1]===80)logo="data:image/png;base64,"+base64(bytes);else if(bytes[0]===255&&bytes[1]===216)logo="data:image/jpeg;base64,"+base64(bytes);else console.log("Logo format unsupported by SVG renderer:",mime); }}catch(e){console.log("Logo unavailable:",e.message);}const svg=svgFor(d,logo);const font=await loadFont();const resvg=new Resvg(svg,{fitTo:{mode:"original"},font:{fontBuffers:[font],defaultFontFamily:"Roboto",loadSystemFonts:false}});try{return resvg.render().asPng();}finally{resvg.free();}}
+async function fetchLogo(env,request){
+ const urls=[
+  "https://raw.githubusercontent.com/SalvaAleu1/youthopportunities/main/logo.png",
+  new URL("/logo.png",request.url).href
+ ];
+ for(let i=0;i<urls.length;i++){
+  try{
+   const response=i===0?await fetch(urls[i]):await env.ASSETS.fetch(new Request(urls[i]));
+   if(!response.ok)continue;
+   const bytes=new Uint8Array(await response.arrayBuffer());
+   if(bytes.length<100||bytes.length>2_000_000)continue;
+   if(bytes[0]===137&&bytes[1]===80&&bytes[2]===78&&bytes[3]===71)return "data:image/png;base64,"+base64(bytes);
+   if(bytes[0]===255&&bytes[1]===216)return "data:image/jpeg;base64,"+base64(bytes);
+   if(bytes[0]===82&&bytes[1]===73&&bytes[2]===70&&bytes[3]===70)return "data:image/webp;base64,"+base64(bytes);
+  }catch(e){console.warn("Logo fetch failed",e.message);}
+ }
+ throw new Error("Youth Opportunities logo unavailable or invalid; refusing to publish an unbranded graphic");
+}
+export async function renderOpportunity(d,env,request){if(!initialized)initialized=initWasm(wasm);await initialized;const logo=await fetchLogo(env,request);const svg=svgFor(d,logo);const font=await loadFont();const resvg=new Resvg(svg,{fitTo:{mode:"original"},font:{fontBuffers:[font],defaultFontFamily:"Roboto",loadSystemFonts:false}});try{return resvg.render().asPng();}finally{resvg.free();}}
