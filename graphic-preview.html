@@ -5,7 +5,7 @@
 <main><h1>Graphic quality preview</h1><p class="hint">Private visual test only. Does not publish or update Book1. Images are rendered locally in your browser at 1080 × 1350.</p>
 <label>Opportunity ID<br><input id="oppid" value="163" inputmode="numeric"></label><br><label>Opportunity title<br><input id="title" value="International Youth Leadership Fellowship 2027"></label><br>
 <label>Organization<br><input id="org" value="Youth Leadership Programme"></label><br>
-<label>Deadline<br><input id="deadline" value="31 December 2026"></label><br>
+<label>Eligibility<br><input id="eligibility" value="Young professionals and emerging leaders"></label><br><label>Benefits<br><input id="benefits" value="Training, mentorship and networking"></label><br><label>Deadline<br><input id="deadline" value="31 December 2026"></label><br>
 <label>Opportunity page URL (optional; generated from ID and title)<br><input id="oppurl" placeholder="https://youthopp.yifoss.org/opportunities/163/..."></label><br><label>Category <select id="category"><option>Fellowship</option><option>Scholarship</option><option>Internship</option><option>Conference</option><option>Grant</option><option>Training</option><option>Job</option><option>Competition</option><option>Climate</option><option>Agriculture</option><option>Technology</option><option>Health</option></select></label>
 <label>Layout <select id="layout"><option value="0">Editorial</option><option value="1">Split</option><option value="2">Panel</option><option value="3">Minimal</option><option value="4">Magazine</option><option value="5">Spotlight</option><option value="6">Geometric</option><option value="7">Poster</option></select></label><br>
 <button id="render">Render preview</button><button id="download">Download test PNG</button>
@@ -55,7 +55,10 @@ ctx.globalAlpha=.13;circ(symbolX,symbolY,210,accent);ctx.globalAlpha=1;drawSymbo
 const titleY=layout%4===3?615:625;let size=69,lines=wrap(title,905,size,5);
 while(lines.length>3&&size>48){size-=3;lines=wrap(title,905,size,5)}
 ctx.fillStyle=white;ctx.font='800 '+size+'px system-ui';lines.forEach((l,i)=>ctx.fillText(l,85,titleY+i*(size*1.16)));
-const orgY=Math.min(945,titleY+lines.length*size*1.16+22);ctx.fillStyle=white;ctx.font='600 29px system-ui';wrap(org,900,29,2).forEach((l,i)=>ctx.fillText(l,85,orgY+i*38));
+const orgY=Math.min(855,titleY+lines.length*size*1.16+12);ctx.fillStyle=white;ctx.font='600 29px system-ui';wrap(org,900,29,2).forEach((l,i)=>ctx.fillText(l,85,orgY+i*38));
+const eligibility=document.getElementById('eligibility').value.trim(),benefits=document.getElementById('benefits').value.trim();
+function info(label,value,y){if(!value)return y;ctx.fillStyle=accent;ctx.font='800 21px system-ui';ctx.fillText(label,85,y);ctx.fillStyle=white;ctx.font='500 24px system-ui';const lines=wrap(value,900,24,2);lines.forEach((v,i)=>ctx.fillText(v,85,y+29+i*29));return y+39+lines.length*29;}
+let infoY=Math.max(890,orgY+75);if(infoY<1040){infoY=info('ELIGIBILITY',eligibility,infoY);if(infoY<1005)info('BENEFITS',benefits,infoY);}
 rect(65,1050,950,125,layout%4===2?bg:(layout%4===3?bg:'#ffffff'));ctx.fillStyle=layout%4===2?'#ffffff':layout%4===3?'#ffffff':bg;ctx.font='700 22px system-ui';ctx.fillText('APPLICATION DEADLINE',93,1064);ctx.font='800 37px system-ui';ctx.fillText(deadline||'See opportunity details',93,1101);
 // Consistent high-contrast footer on every layout.
 rect(0,1195,1080,155,'#092c25');
