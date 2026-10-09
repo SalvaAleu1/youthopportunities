@@ -1,3 +1,4 @@
+import { BRAND_LOGO } from "./generated-logo.js";
 import { Resvg, initWasm } from "@resvg/resvg-wasm";
 import wasm from "@resvg/resvg-wasm/index_bg.wasm";
 let initialized;
@@ -76,4 +77,4 @@ async function fetchLogo(env,request){
  }
  throw new Error("Youth Opportunities logo unavailable or invalid; refusing to publish an unbranded graphic");
 }
-export async function renderOpportunity(d,env,request){if(!initialized)initialized=initWasm(wasm);await initialized;const logo=await fetchLogo(env,request);const svg=svgFor(d,logo);const font=await loadFont();const resvg=new Resvg(svg,{fitTo:{mode:"original"},font:{fontBuffers:[font],defaultFontFamily:"Roboto",loadSystemFonts:false}});try{return resvg.render().asPng();}finally{resvg.free();}}
+export async function renderOpportunity(d,env,request){if(!initialized)initialized=initWasm(wasm);await initialized;const logo=BRAND_LOGO;const svg=svgFor(d,logo);const font=await loadFont();const resvg=new Resvg(svg,{fitTo:{mode:"original"},font:{fontBuffers:[font],defaultFontFamily:"Roboto",loadSystemFonts:false}});try{return resvg.render().asPng();}finally{resvg.free();}}
