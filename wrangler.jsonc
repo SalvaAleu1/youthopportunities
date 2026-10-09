@@ -4,5 +4,11 @@
   "assets": {
     "directory": "./dist",
     "not_found_handling": "single-page-application"
-  }
+  },
+  "r2_buckets": [
+    {
+      "binding": "GRAPHICS_BUCKET",
+      "bucket_name": "youth-opportunities-graphics"
+    }
+  ]
 }
