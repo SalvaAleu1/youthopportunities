@@ -31,7 +31,7 @@ console.log(`Cloudflare public build: copied ${copied} assets to dist`);
 
 let logoData="";
 try {
- const logoBytes=await readFile(join(root,"logo.png"));
+ const logoBytes=await readFile(join(root,"brand-logo.jpg"));
  if (logoBytes.length>=100 && logoBytes.length<=2_000_000) {
   let mime="";
   if (logoBytes.subarray(0,4).equals(Buffer.from([137,80,78,71]))) mime="image/png";
@@ -40,6 +40,6 @@ try {
   if(mime) logoData="data:"+mime+";base64,"+logoBytes.toString("base64");
  }
 } catch(error) { console.warn("Logo read failed:",error.message); }
-if(!logoData) console.warn("WARNING: logo.png is missing, too small, or invalid. Rendering will use a temporary text mark until a real logo is provided.");
+if(!logoData) console.warn("WARNING: brand-logo.jpg is missing, too small, or invalid. Rendering will use a temporary text mark until a real logo is provided.");
 await writeFile(join(root,"src","generated-logo.js"),"export const BRAND_LOGO = "+JSON.stringify(logoData)+";\\n");
 console.log("Brand logo asset check complete");
