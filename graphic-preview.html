@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Youth Opportunities — Graphic Quality Preview</title>
+<style>body{font:16px system-ui;margin:0;padding:24px;background:#eef2f1;color:#132c25}main{max-width:850px;margin:auto}canvas{display:block;max-width:100%;height:auto;background:white;box-shadow:0 8px 35px #0002}input,select,button{padding:10px;margin:6px 4px 12px 0;font:inherit}input{width:min(95%,530px)}button{background:#075d48;color:white;border:0;border-radius:6px;cursor:pointer}.hint{color:#50645c}</style>
+<main><h1>Graphic quality preview</h1><p class="hint">Private visual test only. Does not publish or update Book1. Images are rendered locally in your browser at 1080 × 1350.</p>
+<label>Opportunity title<br><input id="title" value="International Youth Leadership Fellowship 2027"></label><br>
+<label>Organization<br><input id="org" value="Youth Leadership Programme"></label><br>
+<label>Deadline<br><input id="deadline" value="31 December 2026"></label><br>
+<label>Category <select id="category"><option>Fellowship</option><option>Scholarship</option><option>Internship</option><option>Conference</option><option>Grant</option><option>Training</option></select></label>
+<label>Layout <select id="layout"><option value="0">Editorial</option><option value="1">Split</option><option value="2">Panel</option><option value="3">Minimal</option></select></label><br>
+<button id="render">Render preview</button><button id="download">Download test PNG</button>
+<canvas id="preview" width="1080" height="1350"></canvas><p class="hint">This is a quality prototype, not yet connected to automatic Facebook publishing.</p></main>
+<script>
+const c=document.getElementById('preview'),ctx=c.getContext('2d');
+const themes={Fellowship:['#201938','#f4b95e'],Scholarship:['#0a253a','#e5bd67'],Internship:['#14382d','#b0d58e'],Conference:['#173d52','#80d7cf'],Grant:['#432334','#f4b2c1'],Training:['#473416','#f4c879']};
+function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
+function wrap(text,maxWidth,size,maxLines){ctx.font='800 '+size+'px system-ui';const words=text.split(/\s+/);let lines=[],line='';for(const word of words){const next=line?line+' '+word:word;if(ctx.measureText(next).width>maxWidth&&line){lines.push(line);line=word}else line=next;}if(line)lines.push(line);if(lines.length>maxLines){lines=lines.slice(0,maxLines);while(ctx.measureText(lines[maxLines-1]+'…').width>maxWidth&&lines[maxLines-1].length>1)lines[maxLines-1]=lines[maxLines-1].slice(0,-1);lines[maxLines-1]+='…';}return lines}
+function render(){const category=document.getElementById('category').value,layout=+document.getElementById('layout').value,title=document.getElementById('title').value.trim(),org=document.getElementById('org').value.trim(),deadline=document.getElementById('deadline').value.trim();const [bg,accent]=themes[category];rect(0,0,1080,1350,bg);if(layout===0){rect(0,0,1080,25,accent);rect(65,270,950,4,accent)}else if(layout===1){rect(0,0,235,1350,accent);rect(260,210,760,5,accent)}else if(layout===2){rect(65,65,950,1180,'#ffffff');rect(65,65,950,225,bg)}else{rect(0,1010,1080,340,accent)}
+const light=layout===2?'#162e27':'#ffffff',dark=layout===2?'#162e27':bg;
+ctx.textBaseline='top';ctx.textAlign='left';ctx.fillStyle=layout===1?bg:'#ffffff';ctx.font='800 32px system-ui';ctx.fillText('YOUTH OPPORTUNITIES',layout===1?275:85,100);
+ctx.fillStyle=layout===2?accent:accent;ctx.font='800 31px system-ui';ctx.fillText(category.toUpperCase(),layout===1?275:85,layout===0?335:345);
+let size=74,lines=wrap(title,layout===1?720:895,size,5);while(lines.length>4&&size>52){size-=4;lines=wrap(title,layout===1?720:895,size,5)}ctx.font='800 '+size+'px system-ui';ctx.fillStyle=light;const x=layout===1?275:85;lines.forEach((l,i)=>ctx.fillText(l,x,440+i*(size*1.22)));
+const y=Math.max(770,440+lines.length*size*1.22+30);ctx.font='500 32px system-ui';ctx.fillStyle=light;wrap(org,880,32,2).forEach((l,i)=>ctx.fillText(l,x,y+i*44));
+rect(layout===1?275:85,1010,layout===1?725:910,150,layout===2?bg:(layout===3?bg:'#ffffff'));ctx.fillStyle=layout===2?'#ffffff':layout===3?'#ffffff':bg;ctx.font='700 24px system-ui';ctx.fillText('APPLICATION DEADLINE',layout===1?310:120,1030);ctx.font='800 41px system-ui';ctx.fillText(deadline||'See opportunity details',layout===1?310:120,1075);
+ctx.fillStyle=layout===3?bg:layout===2?dark:'#ffffff';ctx.font='700 28px system-ui';ctx.fillText('youthopp.yifoss.org',85,1260);
+}
+document.getElementById('render').onclick=render;document.getElementById('download').onclick=()=>{const a=document.createElement('a');a.download='youth-opportunities-test.png';a.href=c.toDataURL('image/png');a.click()};render();
+</script>
