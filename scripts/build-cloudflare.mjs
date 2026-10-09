@@ -4,7 +4,7 @@ import { join, extname } from "node:path";
 const root = process.cwd();
 const output = join(root, "dist");
 const allowed = new Set([".html", ".css", ".js", ".mjs", ".json", ".webmanifest", ".xml", ".txt", ".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg", ".ico", ".avif", ".woff", ".woff2", ".ttf", ".otf", ".pdf", ".webm", ".mp4"]);
-const excluded = new Set([".git", ".github", ".netlify", ".wrangler", "node_modules", "dist", "netlify", "scripts", "functions", "api", "tests", "test", "coverage", ".env", ".dev.vars"]);
+const excluded = new Set([".git", ".github", ".netlify", ".wrangler", "node_modules", "dist", "netlify", "scripts", "src", "functions", "api", "tests", "test", "coverage", ".env", ".dev.vars"]);
 const rootFiles = new Set(["index.html", "robots.txt", "sitemap.xml", "manifest.webmanifest", "ads.txt", "favicon.ico", "_headers"]);
 let copied = 0;
 
