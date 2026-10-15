@@ -1,6 +1,43 @@
 {
   "schema_version": 1,
   "description": "GitHub-origin opportunities only. This feed is intentionally one-way: records published here may be imported into Book1, but Book1 records must never be written back into this file.",
-  "generated_at": null,
-  "opportunities": []
+  "generated_at": "2026-10-15T17:00:00+03:00",
+  "opportunities": [
+    {
+      "id": "gh-uqgrss-2027",
+      "category": "Scholarship",
+      "title": "University of Queensland Graduate Research School Scholarships (UQGRSS), including RTP — International Round",
+      "organization": "The University of Queensland",
+      "opening_date": "2026-08-20",
+      "deadline": "2026-10-19",
+      "description": "Scholarships supporting eligible international candidates undertaking a PhD, Master of Philosophy, or research-focused professional doctorate at the University of Queensland. Applicants must meet the relevant higher-degree-by-research admission requirements and be nominated by an enrolling UQ school or institute.",
+      "eligibility": "International applicants seeking admission to an eligible UQ higher-degree-by-research program; applicants must meet admission conditions and be nominated by an enrolling school or institute. Confirm degree and documentation requirements on the official page.",
+      "benefits": "Living stipend of AUD 39,220 per year at the 2026 rate, tuition-fee support, and single Overseas Student Health Cover (OSHC); duration 3.5 years, with a possible extension under the applicable policy.",
+      "apply_link": "https://scholarships.uq.edu.au/scholarship/graduate-school-scholarships-uqgss-%E2%80%93-includes-rtp",
+      "country": "Australia",
+      "funding": "Fully funded",
+      "source_url": "https://scholarships.uq.edu.au/scholarship/graduate-school-scholarships-uqgss-%E2%80%93-includes-rtp",
+      "website_url": "https://youthopp.yifoss.org/opportunities/gh-uqgrss-2027/university-of-queensland-graduate-research-school-scholarships",
+      "verified": true,
+      "verified_at": "2026-10-15T17:00:00+03:00"
+    },
+    {
+      "id": "gh-imperial-presidents-phd-2027",
+      "category": "Scholarship",
+      "title": "Imperial College London President’s PhD Scholarships 2027–2028",
+      "organization": "Imperial College London",
+      "opening_date": "2026-10-15",
+      "deadline": "2026-11-02",
+      "description": "A competitive doctoral scholarship for outstanding applicants starting a new PhD at Imperial College London in the 2027–2028 academic year. Applicants must apply for PhD admission, secure agreement from an academic supervisor, and meet the scheme’s academic requirements.",
+      "eligibility": "Applicants worldwide; no nationality restrictions. Normally requires a first-class or equivalent undergraduate/integrated master’s degree, or a distinction in a standalone master’s degree. Applicants must be applying for a new PhD and have a supervisor willing to support the project; check departmental conditions.",
+      "benefits": "Full tuition-fee funding, an annual stipend of £27,036 at the 2027–2028 rate, £2,000 per year for consumables during the first three years, and scholar development opportunities. Funding is for 3.5 years.",
+      "apply_link": "https://www.imperial.ac.uk/study/fees-and-funding/postgraduate-doctoral/grants-scholarships/presidents-phd/",
+      "country": "United Kingdom",
+      "funding": "Fully funded",
+      "source_url": "https://www.imperial.ac.uk/study/fees-and-funding/postgraduate-doctoral/grants-scholarships/presidents-phd/",
+      "website_url": "https://youthopp.yifoss.org/opportunities/gh-imperial-presidents-phd-2027/imperial-college-london-presidents-phd-scholarships",
+      "verified": true,
+      "verified_at": "2026-10-15T17:00:00+03:00"
+    }
+  ]
 }
