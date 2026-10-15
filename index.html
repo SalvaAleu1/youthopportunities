@@ -119,10 +119,10 @@ const fmtDate=v=>{if(!v)return 'Not specified';if(String(v).toLowerCase()==='rol
 const newest=(a,b)=>(Number(b.id)||0)-(Number(a.id)||0);
 function parseGviz(text){const json=JSON.parse(text.substring(text.indexOf('{'),text.lastIndexOf(')')));const labels=json.table.cols.map(c=>clean(c.label));return json.table.rows.map(r=>{const vals=r.c.map(c=>c?c.v:'');const obj={};labels.forEach((l,i)=>{if(l)obj[l]=vals[i]??''});return {id:clean(obj.id),category:clean(obj.Category),title:clean(obj.Title),organization:clean(obj.Organization),openingDate:clean(obj['Opening Date']),deadline:clean(obj.Deadline),description:clean(obj.Description),eligibility:clean(obj.Eligibility),benefits:clean(obj.Benefits),applyLink:clean(obj['Apply Link']),featured:clean(obj.Featured).toLowerCase()==='yes',country:clean(obj.Country),funding:clean(obj.Funding)}}).filter(o=>o.id&&o.title).filter((o,i,a)=>{const key=[o.title,o.organization,o.applyLink].map(v=>clean(v).toLowerCase()).join('|');return a.findIndex(x=>[x.title,x.organization,x.applyLink].map(v=>clean(v).toLowerCase()).join('|')===key)===i})}
 function normalizeOpportunityKey(o){
- const normalizeUrl=v=>clean(v).toLowerCase().replace(/^https?:\\/\\//,'').replace(/^www\\./,'').replace(/[?#].*$/,'').replace(/\\/+$/,'');
+ const normalizeUrl=v=>clean(v).toLowerCase().replace(/^https?:\/\//,'').replace(/^www\./,'').replace(/[?#].*$/,'').replace(/\/+$/,'');
  const apply=normalizeUrl(o.applyLink||o.apply_link||o.apply_url||'');
  if(apply)return 'url:'+apply;
- return 'text:'+[o.title,o.organization].map(v=>clean(v).toLowerCase().replace(/\\s+/g,' ')).join('|');
+ return 'text:'+[o.title,o.organization].map(v=>clean(v).toLowerCase().replace(/\s+/g,' ')).join('|');
 }
 function parseWebsiteFeed(data){
  if(!data||!Array.isArray(data.opportunities))return [];
@@ -131,7 +131,7 @@ function parseWebsiteFeed(data){
   organization:clean(o.organization||o.Organization),openingDate:clean(o.opening_date||o.openingDate||o['Opening Date']),
   deadline:clean(o.deadline||o.Deadline),description:clean(o.description||o.Description),
   eligibility:clean(o.eligibility||o.Eligibility),benefits:clean(o.benefits||o.Benefits),
-  applyLink:clean(o.apply_link||o.applyLink||o['Apply Link']),featured:clean(o.featured||o.Featured).toLowerCase()==='yes'||o.featured===true,
+  applyLink:clean(o.apply_link||o.applyLink||o['Apply Link']),featured:String(o.featured||o.Featured||'').toLowerCase()==='yes'||o.featured===true,
   country:clean(o.country||o.Country),funding:clean(o.funding||o.Funding),sourceUrl:clean(o.source_url||o.sourceUrl),
   websiteUrl:clean(o.website_url||o.websiteUrl),origin:'github'
  })).filter(o=>o.id&&o.title&&o.applyLink);
