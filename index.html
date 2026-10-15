@@ -116,9 +116,46 @@ const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
 const isOpen=o=>{if(clean(o.deadline).toLowerCase()==='rolling')return true;const d=parseDate(o.deadline);return d?d>=today():true};
 const daysLeft=o=>{const d=parseDate(o.deadline);if(!d)return null;return Math.ceil((d-today())/86400000)};
 const fmtDate=v=>{if(!v)return 'Not specified';if(String(v).toLowerCase()==='rolling')return 'Rolling';const d=parseDate(v);return d?new Intl.DateTimeFormat('en',{day:'numeric',month:'short',year:'numeric'}).format(d):v};
-const newest=(a,b)=>(Number(b.id)||0)-(Number(a.id)||0);
+const newest=(a,b)=>((a.origin==='github'?0:1)-(b.origin==='github'?0:1))||((Number(b.id)||0)-(Number(a.id)||0))||String(b.openingDate||'').localeCompare(String(a.openingDate||''));
 function parseGviz(text){const json=JSON.parse(text.substring(text.indexOf('{'),text.lastIndexOf(')')));const labels=json.table.cols.map(c=>clean(c.label));return json.table.rows.map(r=>{const vals=r.c.map(c=>c?c.v:'');const obj={};labels.forEach((l,i)=>{if(l)obj[l]=vals[i]??''});return {id:clean(obj.id),category:clean(obj.Category),title:clean(obj.Title),organization:clean(obj.Organization),openingDate:clean(obj['Opening Date']),deadline:clean(obj.Deadline),description:clean(obj.Description),eligibility:clean(obj.Eligibility),benefits:clean(obj.Benefits),applyLink:clean(obj['Apply Link']),featured:clean(obj.Featured).toLowerCase()==='yes',country:clean(obj.Country),funding:clean(obj.Funding)}}).filter(o=>o.id&&o.title).filter((o,i,a)=>{const key=[o.title,o.organization,o.applyLink].map(v=>clean(v).toLowerCase()).join('|');return a.findIndex(x=>[x.title,x.organization,x.applyLink].map(v=>clean(v).toLowerCase()).join('|')===key)===i})}
-async function loadData(){try{const r=await fetch(DATA_URL,{cache:'no-store'});if(!r.ok)throw new Error('Data request failed');state.opportunities=parseGviz(await r.text()).sort(newest);state.loaded=true;state.error=null}catch(e){state.loaded=true;state.error=e;state.opportunities=[]}}
+function normalizeOpportunityKey(o){
+ const normalizeUrl=v=>clean(v).toLowerCase().replace(/^https?:\/\//,'').replace(/^www\./,'').replace(/[?#].*$/,'').replace(/\/+$/,'');
+ const apply=normalizeUrl(o.applyLink||o.apply_link||o.apply_url||'');
+ if(apply)return 'url:'+apply;
+ return 'text:'+[o.title,o.organization].map(v=>clean(v).toLowerCase().replace(/\s+/g,' ')).join('|');
+}
+function parseWebsiteFeed(data){
+ if(!data||!Array.isArray(data.opportunities))return [];
+ return data.opportunities.map(o=>({
+  id:clean(o.id),category:clean(o.category||o.Category),title:clean(o.title||o.Title),
+  organization:clean(o.organization||o.Organization),openingDate:clean(o.opening_date||o.openingDate||o['Opening Date']),
+  deadline:clean(o.deadline||o.Deadline),description:clean(o.description||o.Description),
+  eligibility:clean(o.eligibility||o.Eligibility),benefits:clean(o.benefits||o.Benefits),
+  applyLink:clean(o.apply_link||o.applyLink||o['Apply Link']),featured:String(o.featured||o.Featured||'').toLowerCase()==='yes'||o.featured===true,
+  country:clean(o.country||o.Country),funding:clean(o.funding||o.Funding),sourceUrl:clean(o.source_url||o.sourceUrl),
+  websiteUrl:clean(o.website_url||o.websiteUrl),origin:'github'
+ })).filter(o=>o.id&&o.title&&o.applyLink);
+}
+function mergeOpportunitySources(sheetItems,feedItems){
+ const seen=new Set(),merged=[];
+ for(const o of [...feedItems,...sheetItems]){
+  const key=normalizeOpportunityKey(o);
+  if(!key||seen.has(key))continue;
+  seen.add(key);merged.push(o);
+ }
+ return merged;
+}
+async function loadData(){
+ const results=await Promise.allSettled([
+  fetch(DATA_URL,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('Book1 data request failed');return r.text()}).then(parseGviz),
+  fetch(BASE+'/opportunities-feed.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('GitHub opportunity feed request failed');return r.json()}).then(parseWebsiteFeed)
+ ]);
+ const sheetItems=results[0].status==='fulfilled'?results[0].value:[];
+ const feedItems=results[1].status==='fulfilled'?results[1].value:[];
+ state.opportunities=mergeOpportunitySources(sheetItems,feedItems).sort(newest);
+ state.loaded=true;
+ state.error=results.every(r=>r.status==='rejected')?new Error('Both opportunity sources are unavailable'):null;
+}
 const slugify=s=>clean(s).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,110);
 const opportunityPath=o=>`/opportunities/${encodeURIComponent(o.id)}/${slugify(o.title)||'opportunity'}`;
 function setMeta(id,attr,value){const el=document.getElementById(id);if(el)el.setAttribute(attr,value)}
