@@ -1,0 +1,6 @@
+{
+  "schema_version": 1,
+  "description": "GitHub-origin opportunities only. This feed is intentionally one-way: records published here may be imported into Book1, but Book1 records must never be written back into this file.",
+  "generated_at": null,
+  "opportunities": []
+}
