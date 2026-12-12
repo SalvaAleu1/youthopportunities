@@ -46,6 +46,7 @@ function doGet(e) {
 function doPost(e) {
   try {
     const body = JSON.parse((e && e.postData && e.postData.contents) || "{}");
+    if (!authorized_(body.apiSecret)) return output({ok:false,error:"Unauthorized"},401);
     if (body.action === "submit") return output(submit_(body));
     if (body.action === "review") {
       if (!authorized_(body.token)) return output({ok:false,error:"Unauthorized"},401);
