@@ -4,6 +4,31 @@ const maxBytes=5*1024*1024;
 export default {
  async fetch(request,env){
   const url=new URL(request.url);
+  if(url.pathname==="/api/testimonials"){
+   const scriptUrl=env.TESTIMONIALS_APPS_SCRIPT_URL;
+   const sharedSecret=env.TESTIMONIALS_SHARED_SECRET;
+   if(!scriptUrl||!sharedSecret)return json({ok:false,error:"Testimonials service is not configured yet."},503);
+   const adminToken=env.TESTIMONIALS_ADMIN_TOKEN||"";
+   const isAdmin=url.searchParams.get("action")==="admin"||request.headers.get("authorization")==="Bearer "+adminToken;
+   if(isAdmin&&(!adminToken||request.headers.get("authorization")!=="Bearer "+adminToken)&&url.searchParams.get("action")==="admin"){
+    // The admin dashboard sends its token as a query parameter for GET.
+    if(url.searchParams.get("token")!==adminToken)return json({ok:false,error:"Unauthorized"},401);
+   }
+   try{
+    let upstream;
+    if(request.method==="GET"){
+     const action=url.searchParams.get("action")==="admin"?"admin":"public";
+     const token=action==="admin"?sharedSecret:"";
+     upstream=await fetch(scriptUrl+"?action="+action+(token?"&token="+encodeURIComponent(token):""));
+    }else if(request.method==="POST"){
+     const body=await request.json();
+     if(body.action==="review"&&request.headers.get("authorization")!=="Bearer "+adminToken)return json({ok:false,error:"Unauthorized"},401);
+     upstream=await fetch(scriptUrl,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({...body,apiSecret:sharedSecret,token:sharedSecret})});
+    }else return json({ok:false,error:"Method not allowed"},405);
+    const result=await upstream.json();
+    return json(result,upstream.ok?200:502);
+   }catch(error){console.error("Testimonials API failed",error);return json({ok:false,error:"Testimonials service is temporarily unavailable."},502);}
+  }
   if(url.pathname==="/api/graphics/health"){
    return json({ok:true,storage_configured:!!env.GRAPHICS_BUCKET,upload_auth_configured:!!env.GRAPHICS_UPLOAD_TOKEN,public_base_configured:!!env.GRAPHICS_PUBLIC_BASE});
   }
