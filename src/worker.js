@@ -9,11 +9,8 @@ export default {
    const sharedSecret=env.TESTIMONIALS_SHARED_SECRET;
    if(!scriptUrl||!sharedSecret)return json({ok:false,error:"Testimonials service is not configured yet."},503);
    const adminToken=env.TESTIMONIALS_ADMIN_TOKEN||"";
-   const isAdmin=url.searchParams.get("action")==="admin"||request.headers.get("authorization")==="Bearer "+adminToken;
-   if(isAdmin&&(!adminToken||request.headers.get("authorization")!=="Bearer "+adminToken)&&url.searchParams.get("action")==="admin"){
-    // The admin dashboard sends its token as a query parameter for GET.
-    if(url.searchParams.get("token")!==adminToken)return json({ok:false,error:"Unauthorized"},401);
-   }
+   const adminRequested=url.searchParams.get("action")==="admin";
+   if(adminRequested&&(!adminToken||url.searchParams.get("token")!==adminToken))return json({ok:false,error:"Unauthorized"},401);
    try{
     let upstream;
     if(request.method==="GET"){
@@ -22,7 +19,7 @@ export default {
      upstream=await fetch(scriptUrl+"?action="+action+(token?"&token="+encodeURIComponent(token):""));
     }else if(request.method==="POST"){
      const body=await request.json();
-     if(body.action==="review"&&request.headers.get("authorization")!=="Bearer "+adminToken)return json({ok:false,error:"Unauthorized"},401);
+     if(body.action==="review"&&(!adminToken||request.headers.get("authorization")!=="Bearer "+adminToken))return json({ok:false,error:"Unauthorized"},401);
      upstream=await fetch(scriptUrl,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({...body,apiSecret:sharedSecret,token:sharedSecret})});
     }else return json({ok:false,error:"Method not allowed"},405);
     const result=await upstream.json();
