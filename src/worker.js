@@ -10,7 +10,7 @@ export default {
    if(!scriptUrl||!sharedSecret)return json({ok:false,error:"Testimonials service is not configured yet."},503);
    const adminToken=env.TESTIMONIALS_ADMIN_TOKEN||"";
    const adminRequested=url.searchParams.get("action")==="admin";
-   if(adminRequested&&(!adminToken||url.searchParams.get("token")!==adminToken))return json({ok:false,error:"Unauthorized"},401);
+   if(adminRequested&&(!adminToken||request.headers.get("authorization")!=="Bearer "+adminToken))return json({ok:false,error:"Unauthorized"},401);
    try{
     let upstream;
     if(request.method==="GET"){
